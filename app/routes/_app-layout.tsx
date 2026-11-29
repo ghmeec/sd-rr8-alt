@@ -1,6 +1,14 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Form, NavLink, Outlet, redirect } from "react-router";
-import { authQueries, getSessionUser, loginPath, userContext, useSessionWatcher } from "~/features/auth";
+import {
+  authQueries,
+  Can,
+  getSessionUser,
+  loginPath,
+  ROLE_META,
+  userContext,
+  useSessionWatcher,
+} from "~/features/auth";
 import { NavigationProgress } from "~/shared/ui/navigation-progress";
 import type { Route } from "./+types/_app-layout";
 
@@ -33,14 +41,27 @@ export default function AppLayout() {
           <NavLink to="/" end className={link}>
             Dashboard
           </NavLink>
-          <NavLink to="/products" className={link}>
-            Products
-          </NavLink>
+          <Can permission="products:read">
+            <NavLink to="/products" className={link}>
+              Products
+            </NavLink>
+          </Can>
+          <Can permission="access:read">
+            <NavLink to="/access" className={link}>
+              Access
+            </NavLink>
+          </Can>
         </nav>
         <div className="ml-auto flex items-center gap-3">
           {user.avatarUrl && <img src={user.avatarUrl} alt="" width={28} height={28} className="rounded-full" />}
           <span className="text-sm">
-            {user.name} <span className="text-zinc-500">({user.role})</span>
+            {user.name}{" "}
+            <span
+              title={ROLE_META[user.role].description}
+              className="rounded-full border px-2 py-0.5 text-xs font-medium text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
+            >
+              {ROLE_META[user.role].label}
+            </span>
           </span>
           {/* POST form, never a link: prefetch on a GET /logout would sign people out on hover */}
           <Form method="post" action="/logout">

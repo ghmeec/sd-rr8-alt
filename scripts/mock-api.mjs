@@ -1,9 +1,52 @@
 // Offline stand-in for the DummyJSON endpoints ShopDash uses (run: pnpm mock:api, then pnpm dev:mock).
-// Login: emilys / emilyspass. Like DummyJSON, writes are NOT persisted. Lesson 10 replaces this with MSW.
+// Logins: emilys/emilyspass (admin), sophiab/sophiabpass (moderator), liamg/liamgpass (user).
 import http from "node:http";
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-const jwt = (mins) => `${b64({ alg: "HS256" })}.${b64({ exp: Math.floor(Date.now() / 1000) + mins * 60 })}.sig`;
+const jwt = (id, mins) => `${b64({ alg: "HS256" })}.${b64({ id, exp: Math.floor(Date.now() / 1000) + mins * 60 })}.sig`;
+const parseJwtId = (authHeader) => {
+  try {
+    const token = authHeader?.replace(/^Bearer\s+/i, "");
+    const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
+    return payload.id;
+  } catch {
+    return null;
+  }
+};
+
+const users = [
+  {
+    id: 1,
+    username: "emilys",
+    password: "emilyspass",
+    email: "e@x.com",
+    firstName: "Emily",
+    lastName: "Johnson",
+    image: "",
+    role: "admin",
+  },
+  {
+    id: 2,
+    username: "sophiab",
+    password: "sophiabpass",
+    email: "s@x.com",
+    firstName: "Sophia",
+    lastName: "Brown",
+    image: "",
+    role: "moderator",
+  },
+  {
+    id: 3,
+    username: "liamg",
+    password: "liamgpass",
+    email: "l@x.com",
+    firstName: "Liam",
+    lastName: "Garcia",
+    image: "",
+    role: "user",
+  },
+];
+
 const cats = [
   { slug: "smartphones", name: "Smartphones" },
   { slug: "laptops", name: "Laptops" },
@@ -41,23 +84,23 @@ http
     const json = body ? JSON.parse(body) : {};
     log.push(`${req.method} ${p}${url.search} auth=${req.headers.authorization ? "yes" : "no"}`);
     if (p === "/__log") return send(res, 200, log);
-    if (p === "/auth/login")
-      return json.username === "emilys" && json.password === "emilyspass"
-        ? send(res, 200, { id: 1, accessToken: jwt(30), refreshToken: "rt-" + Date.now() })
+    if (p === "/auth/login") {
+      const user = users.find((u) => u.username === json.username && u.password === json.password);
+      return user
+        ? send(res, 200, { id: user.id, accessToken: jwt(user.id, 30), refreshToken: `rt-${user.id}-${Date.now()}` })
         : send(res, 400, { message: "Invalid credentials" });
-    if (p === "/auth/refresh") return send(res, 200, { accessToken: jwt(30), refreshToken: "rt-" + Date.now() });
-    if (p === "/auth/me")
-      return req.headers.authorization
-        ? send(res, 200, {
-            id: 1,
-            username: "emilys",
-            email: "e@x.com",
-            firstName: "Emily",
-            lastName: "Johnson",
-            image: "",
-            role: "admin",
-          })
-        : send(res, 401, { message: "Invalid/expired Token!" });
+    }
+    if (p === "/auth/refresh") {
+      const id = Number(String(json.refreshToken ?? "").split("-")[1]) || 1;
+      return send(res, 200, { accessToken: jwt(id, 30), refreshToken: `rt-${id}-${Date.now()}` });
+    }
+    if (p === "/auth/me") {
+      const id = parseJwtId(req.headers.authorization);
+      const user = users.find((u) => u.id === id);
+      if (!user) return send(res, 401, { message: "Invalid/expired Token!" });
+      const { password: _, ...safeUser } = user;
+      return send(res, 200, safeUser);
+    }
     if (p === "/products/categories") return send(res, 200, cats);
     const page = (list) => {
       const limit = +url.searchParams.get("limit") || 30,

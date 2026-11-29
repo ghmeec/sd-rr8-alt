@@ -1,7 +1,10 @@
+import type { RouterContextProvider } from "react-router";
 import { isApiError } from "~/shared/lib/http/api-error";
 import { queryClient } from "~/shared/lib/query-client";
 import { authQueries } from "./api/queries";
-import type { User } from "./model";
+import { requireAccess, requirePermission, requireRole } from "./context";
+import type { Permission, Role, User } from "./model";
+import type { AccessRule } from "./permissions";
 import { endSession } from "./session";
 import { tokenStore } from "./token-store";
 
@@ -32,4 +35,30 @@ export function safeRedirect(to: FormDataEntryValue | string | null | undefined,
     return fallback;
   }
   return to;
+}
+
+type GuardMiddleware = (args: { context: Readonly<RouterContextProvider> }) => void;
+
+/** Child-route middleware enforcing an RBAC access rule before any loader or action runs. */
+export function requireAccessMiddleware(rule: AccessRule, message?: string): GuardMiddleware {
+  return ({ context }) => {
+    requireAccess(context, rule, message);
+  };
+}
+
+/** Child-route middleware enforcing permission(s) before any loader or action runs. */
+export function requirePermissionMiddleware(
+  permission: Permission | readonly Permission[],
+  options?: { match?: "all" | "any"; message?: string },
+): GuardMiddleware {
+  return ({ context }) => {
+    requirePermission(context, permission, options);
+  };
+}
+
+/** Child-route middleware enforcing role(s) before any loader or action runs. */
+export function requireRoleMiddleware(role: Role | readonly Role[], message?: string): GuardMiddleware {
+  return ({ context }) => {
+    requireRole(context, role, message);
+  };
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ROLES } from "../model";
 
 export const SessionDto = z.object({
   accessToken: z.string().min(1),
@@ -12,5 +13,6 @@ export const MeDto = z.object({
   firstName: z.string(),
   lastName: z.string(),
   image: z.string().catch(""),
-  role: z.enum(["admin", "moderator", "user"]).catch("user"), // unknown role → least privilege
+  role: z.enum(ROLES).catch("user"), // unknown role → least privilege
+  permissions: z.array(z.string()).optional(),
 });

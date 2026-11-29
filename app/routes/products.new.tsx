@@ -1,6 +1,7 @@
 import { href, redirect, useNavigation, useSubmit } from "react-router";
 import { toast } from "sonner";
 import { z } from "zod";
+import { requirePermission, requirePermissionMiddleware } from "~/features/auth";
 import {
   createProductAndCache,
   isTitleTaken,
@@ -14,13 +15,21 @@ import { queryClient } from "~/shared/lib/query-client";
 import { RouteErrorView } from "~/shared/ui/route-error-view";
 import type { Route } from "./+types/products.new";
 
+export const clientMiddleware: Route.ClientMiddlewareFunction[] = [
+  requirePermissionMiddleware("products:create", { message: "You don't have permission to create products." }),
+];
+
 export const meta: Route.MetaFunction = () => [{ title: "New product · ShopDash" }];
 
 export async function clientLoader() {
   return { categories: await queryClient.ensureQueryData(productQueries.categories()) };
 }
 
-export async function clientAction({ request }: Route.ClientActionArgs): Promise<FormActionResult<ProductField>> {
+export async function clientAction({
+  request,
+  context,
+}: Route.ClientActionArgs): Promise<FormActionResult<ProductField>> {
+  requirePermission(context, "products:create", { message: "You don't have permission to create products." });
   // Validate again: the action is reachable with ANY payload
   const parsed = productFormSchema.safeParse(await request.json());
   if (!parsed.success) return { fieldErrors: z.flattenError(parsed.error).fieldErrors };

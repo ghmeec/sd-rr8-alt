@@ -1,6 +1,7 @@
 import { apiGet, publicHttp } from "~/shared/lib/http/client";
 import { normalizeError } from "~/shared/lib/http/normalize-error";
 import type { Credentials, User } from "../model";
+import { resolvePermissions } from "../permissions";
 import { MeDto, SessionDto } from "./dto";
 
 const TOKEN_MINUTES = 30;
@@ -32,5 +33,6 @@ export async function fetchMe(signal: AbortSignal): Promise<User> {
     name: `${d.firstName} ${d.lastName}`.trim(),
     avatarUrl: d.image,
     role: d.role,
+    permissions: resolvePermissions(d.role, d.permissions),
   };
 }

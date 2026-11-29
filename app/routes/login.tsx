@@ -114,7 +114,10 @@ export default function LoginPage({ actionData }: Route.ComponentProps) {
         >
           {submitting ? "Signing in…" : "Sign in"}
         </button>
-        <p className="text-xs text-zinc-500">Demo account: emilys / emilyspass</p>
+        <p className="text-xs text-zinc-500">
+          Demo: emilys / emilyspass (admin). Mock API also supports sophiab / sophiabpass (moderator) and liamg /
+          liamgpass (user).
+        </p>
       </Form>
     </main>
   );

@@ -1,11 +1,19 @@
-import { redirect } from "react-router";
+import { data, redirect } from "react-router";
 import { toast } from "sonner";
+import { hasPermission, requireUser } from "~/features/auth";
 import { deleteProductAndCache, productIdSchema } from "~/features/products";
 import { formErrorMessage } from "~/shared/lib/forms";
 import { isApiError } from "~/shared/lib/http/api-error";
 import type { Route } from "./+types/products.$productId.destroy";
 
-export async function clientAction({ params }: Route.ClientActionArgs) {
+export async function clientAction({ params, context }: Route.ClientActionArgs) {
+  const user = requireUser(context);
+  if (!hasPermission(user, "products:delete")) {
+    const error = "You don't have permission to delete products.";
+    toast.error(error);
+    return data({ ok: false as const, error }, { status: 403 });
+  }
+
   const id = productIdSchema.parse(params.productId);
   try {
     await deleteProductAndCache(id);

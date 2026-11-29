@@ -1,6 +1,7 @@
 import { href, redirect, useNavigation, useSubmit } from "react-router";
 import { toast } from "sonner";
 import { z } from "zod";
+import { requirePermission, requirePermissionMiddleware } from "~/features/auth";
 import {
   isTitleTaken,
   type ProductField,
@@ -20,6 +21,10 @@ import type { Route } from "./+types/products.$productId.edit";
 
 const EditPayload = z.object({ values: productFormSchema, changed: z.array(productFieldNames) });
 
+export const clientMiddleware: Route.ClientMiddlewareFunction[] = [
+  requirePermissionMiddleware("products:update", { message: "You don't have permission to edit products." }),
+];
+
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
   const id = productIdSchema.safeParse(params.productId);
   if (!id.success) notFound();
@@ -38,7 +43,9 @@ export const meta: Route.MetaFunction = ({ loaderData }) => [
 export async function clientAction({
   request,
   params,
+  context,
 }: Route.ClientActionArgs): Promise<FormActionResult<ProductField>> {
+  requirePermission(context, "products:update", { message: "You don't have permission to edit products." });
   const id = productIdSchema.parse(params.productId);
   const parsed = EditPayload.safeParse(await request.json());
   if (!parsed.success) return { formError: "Invalid submission." };

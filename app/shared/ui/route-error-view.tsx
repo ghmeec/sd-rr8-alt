@@ -7,7 +7,9 @@ function describe(error: unknown) {
       return { title: "Not found", body: "This item doesn't exist or was removed.", retry: false };
     }
     if (error.status === 403) {
-      return { title: "No access", body: "You don't have permission to view this.", retry: false };
+      const body =
+        typeof error.data === "string" && error.data.trim() ? error.data : "You don't have permission to view this.";
+      return { title: "No access", body, retry: false };
     }
     return { title: `Error ${error.status}`, body: String(error.data ?? error.statusText), retry: true };
   }

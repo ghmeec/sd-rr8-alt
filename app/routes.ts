@@ -6,6 +6,7 @@ export default [
   layout("routes/_app-layout.tsx", [
     // everything in here is protected by clientMiddleware
     index("routes/home.tsx"),
+    route("access", "routes/access.tsx"),
     ...prefix("products", [
       index("routes/products._index.tsx"),
       route("new", "routes/products.new.tsx"), // static "new" ranks above :productId

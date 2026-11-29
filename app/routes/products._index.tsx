@@ -2,6 +2,7 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { href, Link, redirect, useLocation, useNavigation } from "react-router";
 import { toast } from "sonner";
+import { Can, requirePermissionMiddleware } from "~/features/auth";
 import {
   ActiveFilters,
   loadProductListParams,
@@ -15,6 +16,10 @@ import { queryClient } from "~/shared/lib/query-client";
 import { Pagination } from "~/shared/ui/pagination";
 import { RouteErrorView } from "~/shared/ui/route-error-view";
 import type { Route } from "./+types/products._index";
+
+export const clientMiddleware: Route.ClientMiddlewareFunction[] = [
+  requirePermissionMiddleware("products:read", { message: "You don't have permission to view products." }),
+];
 
 export const meta: Route.MetaFunction = ({ loaderData }) => {
   const q = loaderData?.params.q;
@@ -76,12 +81,14 @@ export default function ProductsPage({ loaderData }: Route.ComponentProps) {
           <button type="button" onClick={copyLink} className="text-sm underline">
             Copy link to this view
           </button>
-          <Link
-            to={href("/products/new")}
-            className="rounded-md bg-zinc-900 px-4 py-2 text-sm text-white dark:bg-white dark:text-zinc-900"
-          >
-            New product
-          </Link>
+          <Can permission="products:create">
+            <Link
+              to={href("/products/new")}
+              className="rounded-md bg-zinc-900 px-4 py-2 text-sm text-white dark:bg-white dark:text-zinc-900"
+            >
+              New product
+            </Link>
+          </Can>
         </div>
       </header>
 
